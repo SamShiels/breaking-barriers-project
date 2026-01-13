@@ -1,0 +1,11 @@
+{
+  "Comment": "Paper processing workflow",
+  "StartAt": "ProcessPaper",
+  "States": {
+    "ProcessPaper": {
+      "Type": "Task",
+      "Resource": "${ProcessPaperLambdaArn}",
+      "End": true
+    }
+  }
+}

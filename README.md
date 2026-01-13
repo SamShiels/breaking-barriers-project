@@ -1,1 +1,1 @@
-Team Lon16
+Please use ```uv``` to run commands

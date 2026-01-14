@@ -55,6 +55,42 @@ class InfraStack(Stack):
 
         ## DynamoDB
 
+        # Paper Review Table Schema
+        # -------------------------
+        # Key Attributes:
+        #   - PK (String): "PAPER#<paperId>"
+        #   - SK (String): "METADATA"
+        #   - GSI1PK (String): "RATING"
+        #   - GSI1SK (String): "<overallRating>#<uploadedAt>"
+        #
+        # Non-Key Attributes:
+        #   - paperId (String): Unique paper identifier
+        #   - name (String): Paper title
+        #   - authors (List<String>): List of author names
+        #   - s3Uri (String): S3 location of PDF file
+        #   - s3MarkdownUri (String): S3 location of markdown version
+        #   - uploadedAt (String): ISO8601 timestamp
+        #   - s3ReportReviewUri (String): S3 location of review report
+        #   - overallRating (Number): Overall rating 1-5
+        #   - published (Boolean): Publication status
+        #
+        # Example:
+        # {
+        #   "PK": "PAPER#abc123",
+        #   "SK": "METADATA",
+        #   "paperId": "abc123",
+        #   "name": "Effects of Treatment X on Dementia",
+        #   "authors": ["Smith J", "Doe A"],
+        #   "s3Uri": "s3://bucket/papers/abc123.pdf",
+        #   "s3MarkdownUri": "s3://bucket/papers/abc123.md",
+        #   "uploadedAt": "2024-01-15T10:30:00Z",
+        #   "s3ReportReviewUri": "s3://bucket/reports/abc123-review.pdf",
+        #   "overallRating": 4,
+        #   "published": true,
+        #   "GSI1PK": "RATING",
+        #   "GSI1SK": "4#2024-01-15T10:30:00Z"
+        # }
+
         paper_table = dynamodb.Table(
             self, "PaperReviewTable",
             partition_key=dynamodb.Attribute(name="PK", type=dynamodb.AttributeType.STRING),

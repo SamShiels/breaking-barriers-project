@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""
+Test script for update_paper Lambda function
+Usage: python3 test_update_paper.py
+"""
+
+import json
+
+# Example request body for updating a paper
+example_update_request = {
+    "paperId": "abc123",
+    "s3MarkdownUri": "s3://bucket/papers/abc123.md",
+    "ratings": {
+        "Title/Abstract": 4,
+        "Methods": 4,
+        "Results": 3,
+        "Discussion": 4
+    },
+    "overallRating": 4,
+    "reviewText": "Improved methodology after revision. Much clearer presentation.",
+    "suggestedChanges": [
+        {
+            "area": "Results",
+            "goodExample": "Study XYZ provided comprehensive statistical analysis...",
+            "suggestedChange": "Include confidence intervals for all reported metrics"
+        }
+    ]
+}
+
+# Example: Update only specific fields
+partial_update_request = {
+    "paperId": "abc123",
+    "overallRating": 5,
+    "reviewText": "Excellent work after final revisions!"
+}
+
+# Example: Update only markdown URI
+markdown_only_update = {
+    "paperId": "abc123",
+    "s3MarkdownUri": "s3://bucket/papers/abc123-v2.md"
+}
+
+print("=" * 80)
+print("UPDATE PAPER API - Example Requests")
+print("=" * 80)
+
+print("\n1. Full Update (all fields):")
+print("-" * 80)
+print(json.dumps(example_update_request, indent=2))
+
+print("\n\n2. Partial Update (rating and review text only):")
+print("-" * 80)
+print(json.dumps(partial_update_request, indent=2))
+
+print("\n\n3. Single Field Update (markdown URI only):")
+print("-" * 80)
+print(json.dumps(markdown_only_update, indent=2))
+
+print("\n\n" + "=" * 80)
+print("API Endpoint: PUT /papers/{paperId}")
+print("=" * 80)
+
+print("\nUpdatable Fields:")
+print("  - s3MarkdownUri (string)")
+print("  - ratings (map<string, number>)")
+print("  - overallRating (number)")
+print("  - reviewText (string)")
+print("  - suggestedChanges (list<map>)")
+
+print("\nNotes:")
+print("  - paperId is required in the request body")
+print("  - Only include fields you want to update")
+print("  - When overallRating is updated, GSI1SK is automatically updated")
+print("  - Returns the complete updated paper object")
+
+print("\n" + "=" * 80)
+
+# Example curl command
+print("\nExample curl command:")
+print("-" * 80)
+curl_command = f"""curl -X PUT https://your-api-id.execute-api.region.amazonaws.com/prod/papers/abc123 \\
+  -H "Authorization: Bearer YOUR_TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -d '{json.dumps(partial_update_request)}'"""
+print(curl_command)
+print("\n" + "=" * 80)

@@ -215,6 +215,16 @@ class InfraStack(Stack):
         paper_table.grant_read_data(download_paper_lambda)
         data_bucket.grant_read(download_paper_lambda)
         
+        update_paper_lambda = _lambda.Function(
+            self, "UpdatePaperFunction",
+            runtime=_lambda.Runtime.PYTHON_3_12,
+            handler="index.handler",
+            code=_lambda.Code.from_asset("lambda/update_paper"),
+            environment={"TABLE_NAME": paper_table.table_name}
+        )
+        
+        paper_table.grant_read_write_data(update_paper_lambda)
+        
         papers = api.root.add_resource("papers")
         papers.add_method(
             "POST",
@@ -234,7 +244,17 @@ class InfraStack(Stack):
             authorizer=authorizer,
             authorization_type=apigw.AuthorizationType.COGNITO
         )
-        papers.add_resource("{paperId}").add_resource("download").add_method(
+        
+        paper_id_resource = papers.add_resource("{paperId}")
+        
+        paper_id_resource.add_method(
+            "PUT",
+            apigw.LambdaIntegration(update_paper_lambda),
+            authorizer=authorizer,
+            authorization_type=apigw.AuthorizationType.COGNITO
+        )
+        
+        paper_id_resource.add_resource("download").add_method(
             "GET",
             apigw.LambdaIntegration(download_paper_lambda),
             authorizer=authorizer,

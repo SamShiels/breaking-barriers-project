@@ -131,7 +131,7 @@ def handler(event, context):
             UpdateExpression='SET s3MarkdownUri = :md, reviewText = :review, overallRating = :rating',
             ExpressionAttributeValues={
                 ':md': s3_markdown_path,
-                ':review': json.dumps(final_judge),
+                ':review': json.dumps(final_report),
                 ':rating': overall_rating
             }
         )

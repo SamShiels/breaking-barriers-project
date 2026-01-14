@@ -239,6 +239,27 @@ class InfraStack(Stack):
         
         paper_table.grant_read_write_data(update_paper_lambda)
         
+        query_rag_lambda = _lambda.Function(
+            self, "QueryRagFunction",
+            runtime=_lambda.Runtime.PYTHON_3_12,
+            handler="index.handler",
+            code=_lambda.Code.from_asset("lambda/query_rag"),
+            environment={"KNOWLEDGE_BASE_ID": "78RDS8NXP4"},
+            timeout=Duration.minutes(2),
+            memory_size=512
+        )
+        
+        query_rag_lambda.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=[
+                    "bedrock:RetrieveAndGenerate",
+                    "bedrock:Retrieve",
+                    "bedrock:GetInferenceProfile"
+                ],
+                resources=["*"]
+            )
+        )
+        
         papers = api.root.add_resource("papers")
         papers.add_method(
             "POST",
@@ -271,6 +292,14 @@ class InfraStack(Stack):
         paper_by_id.add_resource("download").add_method(
             "GET",
             apigw.LambdaIntegration(download_paper_lambda),
+            authorizer=authorizer,
+            authorization_type=apigw.AuthorizationType.COGNITO
+        )
+        
+        query = api.root.add_resource("query")
+        query.add_method(
+            "POST",
+            apigw.LambdaIntegration(query_rag_lambda),
             authorizer=authorizer,
             authorization_type=apigw.AuthorizationType.COGNITO
         )

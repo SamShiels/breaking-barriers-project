@@ -1,0 +1,44 @@
+{
+  "rules": [
+    {
+      "area": "Study Design & Sample Size",
+      "rule": "Provide brief details of the groups being compared (with rationale) and the experimental unit (e.g., single animal, cage)."
+    },
+    {
+      "area": "Study Design & Sample Size",
+      "rule": "Specify the exact number of experimental units allocated and used, and explain how the sample size was decided (e.g., a priori calculation)."
+    },
+    {
+      "area": "Rigour & Validity",
+      "rule": "Describe criteria for including/excluding animals or data (specifying if established a priori), report any exclusions with reasons, and state the exact n for each analysis."
+    },
+    {
+      "area": "Rigour & Validity",
+      "rule": "State if randomisation was used, the method of sequence generation, and strategies to minimize confounders (e.g., location, order)."
+    },
+    {
+      "area": "Rigour & Validity",
+      "rule": "Describe who was blinded to group allocation during allocation, conduct, outcome assessment, and data analysis."
+    },
+    {
+      "area": "Experimental Details",
+      "rule": "Provide species-appropriate details (strain, sex, age/developmental stage, weight) and provenance/health/genotype information."
+    },
+    {
+      "area": "Experimental Details",
+      "rule": "Describe procedures in enough detail to allow replication, including what, how, when, where, and why for each group."
+    },
+    {
+      "area": "Analysis & Results",
+      "rule": "Clearly define all outcomes and specify the primary outcome used for sample size calculation."
+    },
+    {
+      "area": "Analysis & Results",
+      "rule": "Detail the statistical methods and software used, including how assumptions were assessed."
+    },
+    {
+      "area": "Analysis & Results",
+      "rule": "Report summary statistics with variability (e.g., mean/SD) and effect sizes with confidence intervals for each experiment."
+    }
+  ]
+}

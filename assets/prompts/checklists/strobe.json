@@ -1,0 +1,116 @@
+{
+  "rules": [
+    {
+      "area": "Title, Abstract, & Introduction",
+      "rule": "Indicate study design and provide an informative summary of what was done and found."
+    },
+    {
+      "area": "Title, Abstract, & Introduction",
+      "rule": "Explain the scientific rationale for the investigation."
+    },
+    {
+      "area": "Title, Abstract, & Introduction",
+      "rule": "State specific objectives and any prespecified hypotheses."
+    },
+    {
+      "area": "Methods",
+      "rule": "Present key elements of the study design early."
+    },
+    {
+      "area": "Methods",
+      "rule": "Describe locations, relevant dates, recruitment periods, and follow-up."
+    },
+    {
+      "area": "Methods",
+      "rule": "State eligibility criteria and selection methods."
+    },
+    {
+      "area": "Methods",
+      "rule": "Describe follow-up methods (cohort studies)."
+    },
+    {
+      "area": "Methods",
+      "rule": "Describe case/control selection and rationale (case-control studies)."
+    },
+    {
+      "area": "Methods",
+      "rule": "Give matching criteria and numbers (matched studies)."
+    },
+    {
+      "area": "Methods",
+      "rule": "Define all outcomes, exposures, predictors, confounders, and modifiers."
+    },
+    {
+      "area": "Methods",
+      "rule": "Give sources and measurement methods for each variable."
+    },
+    {
+      "area": "Methods",
+      "rule": "Describe efforts to address potential sources of bias."
+    },
+    {
+      "area": "Methods",
+      "rule": "Explain how the study size was arrived at."
+    },
+    {
+      "area": "Methods",
+      "rule": "Explain how quantitative variables were handled or grouped in analyses."
+    },
+    {
+      "area": "Methods",
+      "rule": "Describe methods used for confounding, subgroups, and interactions."
+    },
+    {
+      "area": "Methods",
+      "rule": "Explain how missing data and loss to follow-up were addressed."
+    },
+    {
+      "area": "Methods",
+      "rule": "Describe any sensitivity analyses."
+    },
+    {
+      "area": "Results",
+      "rule": "Report numbers at each stage (eligible, included, etc.) and reasons for non-participation."
+    },
+    {
+      "area": "Results",
+      "rule": "Give participant characteristics and missing data per variable."
+    },
+    {
+      "area": "Results",
+      "rule": "Report outcome events or summary measures over time."
+    },
+    {
+      "area": "Results",
+      "rule": "Give unadjusted and confounder-adjusted estimates with precision (e.g., 95% CI)."
+    },
+    {
+      "area": "Results",
+      "rule": "Report category boundaries for continuous variables."
+    },
+    {
+      "area": "Results",
+      "rule": "Report subgroup, interaction, or sensitivity analyses."
+    },
+    {
+      "area": "Discussion & Other",
+      "rule": "Summarize findings relative to objectives."
+    },
+    {
+      "area": "Discussion & Other",
+      "rule": "Discuss bias (direction and magnitude) and imprecision."
+    },
+    {
+      "area": "Discussion & Other",
+      "rule": "Provide a cautious overall interpretation of results."
+    },
+    {
+      "area": "Discussion & Other",
+      "rule": "Discuss external validity."
+    },
+    {
+      "area": "Discussion & Other",
+      "rule": "State the source of funding and the role of funders."
+    }
+  ]
+}

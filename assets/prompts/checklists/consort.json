@@ -1,0 +1,80 @@
+{
+  "rules": [
+    {
+      "area": "Title, Abstract, & Open Science",
+      "rule": "Identify as a randomised trial and provide a structured summary of design, methods, results, and conclusions."
+    },
+    {
+      "area": "Title, Abstract, & Open Science",
+      "rule": "Provide trial registry details, access to the protocol/SAP, and instructions for accessing de-identified participant data and code."
+    },
+    {
+      "area": "Title, Abstract, & Open Science",
+      "rule": "Disclose all funding sources, funder roles, and author conflicts of interest."
+    },
+    {
+      "area": "Introduction",
+      "rule": "Explain the scientific background and rationale."
+    },
+    {
+      "area": "Introduction",
+      "rule": "State specific objectives related to both benefits and harms."
+    },
+    {
+      "area": "Methods",
+      "rule": "Provide details of patient or public involvement in the trial."
+    },
+    {
+      "area": "Methods",
+      "rule": "Describe design type (e.g., parallel, crossover), allocation ratio, any protocol changes, and trial settings/locations."
+    },
+    {
+      "area": "Methods",
+      "rule": "State eligibility criteria for participants/sites and provide intervention/comparator details sufficient for replication."
+    },
+    {
+      "area": "Methods",
+      "rule": "Define pre-specified primary/secondary outcomes (metric, aggregation, time point) and how harms were defined/assessed."
+    },
+    {
+      "area": "Methods",
+      "rule": "Explain sample size determination and any interim analysis or stopping rules."
+    },
+    {
+      "area": "Methods",
+      "rule": "Describe the sequence generation, the allocation concealment mechanism, and the implementation process."
+    },
+    {
+      "area": "Methods",
+      "rule": "State who was blinded and describe how it was achieved and maintained."
+    },
+    {
+      "area": "Methods",
+      "rule": "Describe methods for primary/secondary outcomes, the analysis population definition, handling of missing data, and additional analyses."
+    },
+    {
+      "area": "Results",
+      "rule": "Report numbers assigned, receiving treatment, and analysed via flow diagram, including losses and exclusions."
+    },
+    {
+      "area": "Results",
+      "rule": "State recruitment dates, reasons for trial ending, treatment fidelity/adherence, and concomitant care."
+    },
+    {
+      "area": "Results",
+      "rule": "Provide a table of baseline demographic and clinical characteristics."
+    },
+    {
+      "area": "Results",
+      "rule": "Report numbers included in each analysis, estimated effect sizes with precision (e.g., 95% CI), all harms, and ancillary analyses."
+    },
+    {
+      "area": "Discussion",
+      "rule": "Provide an interpretation consistent with results, balancing benefits and harms."
+    },
+    {
+      "area": "Discussion",
+      "rule": "Discuss sources of potential bias, imprecision, and generalisability."
+    }
+  ]
+}

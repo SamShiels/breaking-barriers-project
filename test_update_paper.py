@@ -7,8 +7,8 @@ Usage: python3 test_update_paper.py
 import json
 
 # Example request body for updating a paper
+# Note: paperId comes from the URL path, not the body
 example_update_request = {
-    "paperId": "abc123",
     "s3MarkdownUri": "s3://bucket/papers/abc123.md",
     "ratings": {
         "Title/Abstract": 4,
@@ -29,14 +29,12 @@ example_update_request = {
 
 # Example: Update only specific fields
 partial_update_request = {
-    "paperId": "abc123",
     "overallRating": 5,
     "reviewText": "Excellent work after final revisions!"
 }
 
 # Example: Update only markdown URI
 markdown_only_update = {
-    "paperId": "abc123",
     "s3MarkdownUri": "s3://bucket/papers/abc123-v2.md"
 }
 
@@ -68,8 +66,9 @@ print("  - reviewText (string)")
 print("  - suggestedChanges (list<map>)")
 
 print("\nNotes:")
-print("  - paperId is required in the request body")
-print("  - Only include fields you want to update")
+print("  - paperId comes from the URL path: /papers/{paperId}")
+print("  - Do NOT include paperId in the request body")
+print("  - Only include fields you want to update in the body")
 print("  - When overallRating is updated, GSI1SK is automatically updated")
 print("  - Returns the complete updated paper object")
 

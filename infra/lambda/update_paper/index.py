@@ -26,16 +26,19 @@ def handler(event, context):
     }
     
     try:
-        # Parse request body
-        body = json.loads(event.get('body', '{}'))
-        paper_id = body.get('paperId')
+        # Get paperId from path parameters
+        path_parameters = event.get('pathParameters', {})
+        paper_id = path_parameters.get('paperId')
         
         if not paper_id:
             return {
                 'statusCode': 400,
                 'headers': headers,
-                'body': json.dumps({'error': 'paperId is required'})
+                'body': json.dumps({'error': 'paperId is required in path'})
             }
+        
+        # Parse request body
+        body = json.loads(event.get('body', '{}'))
         
         # Build update expression dynamically based on provided fields
         update_expression_parts = []

@@ -13,6 +13,7 @@ from aws_cdk import (
     aws_cloudfront as cloudfront,
     aws_cloudfront_origins as origins,
     aws_dynamodb as dynamodb,
+    aws_s3_notifications as s3n,
     Duration
 )
 from constructs import Construct
@@ -138,70 +139,43 @@ class InfraStack(Stack):
         data_bucket.grant_put(upload_paper_lambda)
         paper_table.grant_write_data(upload_paper_lambda)
         
-        data_bucket.enable_event_bridge_notification()
+        ## Bedrock Analysis Lambda
         
-        trigger_bda_lambda = _lambda.Function(
-            self, "TriggerBdaFunction",
+        bedrock_lambda = _lambda.Function(
+            self, "BedrockAnalysisFunction",
             runtime=_lambda.Runtime.PYTHON_3_12,
             handler="index.handler",
-            code=_lambda.Code.from_asset("lambda/trigger_bda"),
+            code=_lambda.Code.from_asset("lambda/bedrock_analysis"),
             environment={
                 "BUCKET_NAME": data_bucket.bucket_name,
                 "TABLE_NAME": paper_table.table_name
             },
-            timeout=Duration.minutes(15)
+            timeout=Duration.minutes(15),
+            memory_size=1024
         )
         
-        data_bucket.grant_read_write(trigger_bda_lambda)
-        paper_table.grant_read_write_data(trigger_bda_lambda)
+        data_bucket.grant_read_write(bedrock_lambda)
+        paper_table.grant_read_write_data(bedrock_lambda)
         
-        trigger_bda_lambda.add_to_role_policy(
+        bedrock_lambda.add_to_role_policy(
             iam.PolicyStatement(
                 actions=[
+                    "bedrock:InvokeModel",
                     "bedrock:InvokeDataAutomationAsync",
                     "bedrock:GetDataAutomationStatus"
                 ],
                 resources=["*"]
             )
         )
-        ## Step functions
         
-        process_paper_lambda = _lambda.Function(
-            self, "ProcessPaperFunction",
-            runtime=_lambda.Runtime.PYTHON_3_12,
-            handler="index.handler",
-            code=_lambda.Code.from_asset("lambda/process_paper")
-        )
-        
-        data_bucket.grant_read(process_paper_lambda)
-        
-        process_task = tasks.LambdaInvoke(
-            self, "ProcessPaperTask",
-            lambda_function=process_paper_lambda
-        )
-        
-        state_machine = sfn.StateMachine(
-            self, "PaperWorkflow",
-            definition=process_task
-        )
-        
-        events.Rule(
-            self, "S3UploadRule",
-            event_pattern=events.EventPattern(
-                source=["aws.s3"],
-                detail_type=["Object Created"],
-                detail={
-                    "bucket": {"name": [data_bucket.bucket_name]}
-                }
-            ),
-            targets=[targets.SfnStateMachine(
-                state_machine,
-                input=events.RuleTargetInput.from_event_path("$.detail")
-            )]
+        # S3 trigger for Bedrock Lambda
+        data_bucket.add_event_notification(
+            s3.EventType.OBJECT_CREATED,
+            s3n.LambdaDestination(bedrock_lambda),
+            s3.NotificationKeyFilter(prefix="papers/", suffix="/paper.pdf")
         )
         
         ## Cognito Authorizer
-
         authorizer = apigw.CognitoUserPoolsAuthorizer(
             self, "ApiAuthorizer",
             cognito_user_pools=[user_pool]

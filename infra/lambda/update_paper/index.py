@@ -16,7 +16,7 @@ class DecimalEncoder(json.JSONEncoder):
 def handler(event, context):
     """
     Update paper fields by paperId
-    Updates: s3MarkdownUri, ratings, overallRating, reviewText, suggestedChanges
+    Dynamically updates any fields passed in the request body
     """
     headers = {
         'Content-Type': 'application/json',
@@ -40,25 +40,27 @@ def handler(event, context):
         # Parse request body
         body = json.loads(event.get('body', '{}'))
         
-        # Build update expression dynamically based on provided fields
+        # Reserved fields that should not be updated directly
+        reserved_fields = {'PK', 'SK', 'paperId'}
+        
+        # Build update expression dynamically for all fields in body
         update_expression_parts = []
         expression_attribute_names = {}
         expression_attribute_values = {}
         
-        # Fields that can be updated
-        updatable_fields = {
-            's3MarkdownUri': 's3MarkdownUri',
-            'ratings': 'ratings',
-            'overallRating': 'overallRating',
-            'reviewText': 'reviewText',
-            'suggestedChanges': 'suggestedChanges'
-        }
+        # Track if overallRating is being updated
+        updating_rating = False
         
-        for field_key, field_name in updatable_fields.items():
-            if field_key in body:
-                update_expression_parts.append(f'#{field_name} = :{field_name}')
-                expression_attribute_names[f'#{field_name}'] = field_name
-                expression_attribute_values[f':{field_name}'] = body[field_key]
+        for field_name, field_value in body.items():
+            if field_name in reserved_fields:
+                continue  # Skip reserved fields
+            
+            if field_name == 'overallRating':
+                updating_rating = True
+            
+            update_expression_parts.append(f'#{field_name} = :{field_name}')
+            expression_attribute_names[f'#{field_name}'] = field_name
+            expression_attribute_values[f':{field_name}'] = field_value
         
         if not update_expression_parts:
             return {
@@ -66,12 +68,12 @@ def handler(event, context):
                 'headers': headers,
                 'body': json.dumps({
                     'error': 'No valid fields to update',
-                    'validFields': list(updatable_fields.keys())
+                    'note': 'Provide fields in request body (e.g., published, s3MarkdownUri, ratings, etc.)'
                 })
             }
         
         # If overallRating is updated, also update GSI1SK
-        if 'overallRating' in body:
+        if updating_rating:
             # Get current uploadedAt to construct GSI1SK
             response = table.get_item(
                 Key={
@@ -118,7 +120,7 @@ def handler(event, context):
             'body': json.dumps({
                 'message': 'Paper updated successfully',
                 'paperId': paper_id,
-                'updatedFields': list(updatable_fields.keys() & body.keys()),
+                'updatedFields': list(body.keys()),
                 'paper': response['Attributes']
             }, cls=DecimalEncoder)
         }

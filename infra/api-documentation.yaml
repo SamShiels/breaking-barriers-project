@@ -1,0 +1,287 @@
+openapi: 3.0.0
+info:
+  title: Paper Review API
+  version: 1.0.0
+  description: |
+    API for managing academic paper submissions and reviews.
+    
+    ## Logic Flow
+    
+    ### Paper Upload Flow
+    1. Client calls `POST /papers` with paper metadata (paperName, authors, paperType)
+    2. Lambda creates DynamoDB entry with status "unpublished"
+    3. Lambda generates presigned S3 POST URL (valid 3 minutes)
+    4. Client uploads PDF directly to S3 using presigned URL
+    5. S3 triggers EventBridge notification on upload completion
+    6. EventBridge invokes Step Functions workflow for processing
+    
+    ### Paper Processing Flow
+    1. Process paper Lambda extracts text using Textract
+    2. Bedrock analyzes paper content and generates review
+    3. DynamoDB entry updated with review results and ratings
+    4. GSI1 index enables querying papers by rating
+    
+    ## Authentication
+    All endpoints require Cognito JWT token in Authorization header.
+
+servers:
+  - url: https://{apiId}.execute-api.{region}.amazonaws.com/prod
+    variables:
+      apiId:
+        default: your-api-id
+      region:
+        default: us-west-2
+
+security:
+  - CognitoAuthorizer: []
+
+paths:
+  /papers:
+    post:
+      summary: Create paper and get upload URL
+      description: |
+        Creates a paper entry in DynamoDB and returns a presigned S3 POST URL for uploading the PDF.
+        
+        **Required Fields**: paperName, authors (array), paperType
+        
+        The presigned URL expires in 3 minutes and has a 50MB file size limit.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - paperName
+                - authors
+                - paperType
+              properties:
+                paperName:
+                  type: string
+                  example: "Effects of Treatment X on Dementia"
+                authors:
+                  type: array
+                  items:
+                    type: string
+                  example: ["Smith J", "Doe A"]
+                paperType:
+                  type: string
+                  example: "Research Article"
+      responses:
+        '200':
+          description: Paper created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  paperId:
+                    type: string
+                    format: uuid
+                  uploadUrl:
+                    type: object
+                    description: Presigned POST data for S3 upload
+                    properties:
+                      url:
+                        type: string
+                      fields:
+                        type: object
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    
+    get:
+      summary: List all papers
+      description: |
+        Retrieves all papers or filters by rating using GSI1 index.
+        
+        Without filter: Scans table for all papers with PK=PAPER#* and SK=METADATA
+        With rating filter: Queries GSI1 where GSI1PK=RATING and GSI1SK starts with rating value
+      parameters:
+        - name: rating
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 5
+          description: Filter papers by overall rating
+      responses:
+        '200':
+          description: List of papers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  papers:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Paper'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /papers/{paperId}:
+    get:
+      summary: Get paper by ID
+      description: |
+        Retrieves a single paper's metadata from DynamoDB.
+        
+        Uses GetItem operation with PK=PAPER#{paperId} and SK=METADATA
+      parameters:
+        - name: paperId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Paper details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paper'
+        '404':
+          description: Paper not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /papers/{paperId}/download:
+    get:
+      summary: Get presigned download URL
+      description: |
+        Generates a presigned S3 GET URL for downloading the paper PDF.
+        
+        Logic:
+        1. Fetches paper metadata from DynamoDB
+        2. Parses s3Uri to extract bucket and key
+        3. Generates presigned URL (valid 5 minutes)
+      parameters:
+        - name: paperId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Presigned download URL
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  downloadUrl:
+                    type: string
+                    format: uri
+                    description: Presigned S3 URL valid for 5 minutes
+        '404':
+          description: Paper not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  securitySchemes:
+    CognitoAuthorizer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Cognito User Pool JWT token
+
+  schemas:
+    Paper:
+      type: object
+      properties:
+        PK:
+          type: string
+          example: "PAPER#abc123"
+        SK:
+          type: string
+          example: "METADATA"
+        paperId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        authors:
+          type: array
+          items:
+            type: string
+        paperType:
+          type: string
+        s3Uri:
+          type: string
+          format: uri
+        s3MarkdownUri:
+          type: string
+          format: uri
+        uploadedAt:
+          type: string
+          format: date-time
+        uploadedBy:
+          type: string
+          description: Cognito user sub
+        published:
+          type: boolean
+        ratings:
+          type: object
+          additionalProperties:
+            type: number
+          example:
+            "Title/Abstract": 2
+            "Methods": 3
+            "Results": 1
+            "Discussion": 2
+        overallRating:
+          type: number
+          minimum: 1
+          maximum: 5
+        reviewText:
+          type: string
+        suggestedChanges:
+          type: array
+          items:
+            type: object
+            properties:
+              area:
+                type: string
+              goodExample:
+                type: string
+              suggestedChange:
+                type: string
+        GSI1PK:
+          type: string
+          example: "RATING"
+        GSI1SK:
+          type: string
+          example: "2#2024-01-15T10:30:00Z"
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string

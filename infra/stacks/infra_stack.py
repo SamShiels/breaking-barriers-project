@@ -246,17 +246,15 @@ class InfraStack(Stack):
             authorizer=authorizer,
             authorization_type=apigw.AuthorizationType.COGNITO
         )
-        
-        paper_id_resource = papers.add_resource("{paperId}")
-        
-        paper_id_resource.add_method(
+                
+        paper_by_id.add_method(
             "PUT",
             apigw.LambdaIntegration(update_paper_lambda),
             authorizer=authorizer,
             authorization_type=apigw.AuthorizationType.COGNITO
         )
         
-        paper_id_resource.add_resource("download").add_method(
+        paper_by_id.add_resource("download").add_method(
             "GET",
             apigw.LambdaIntegration(download_paper_lambda),
             authorizer=authorizer,

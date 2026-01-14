@@ -12,6 +12,7 @@ from aws_cdk import (
     aws_events_targets as targets,
     aws_cloudfront as cloudfront,
     aws_cloudfront_origins as origins,
+    aws_dynamodb as dynamodb,
     Duration
 )
 from constructs import Construct
@@ -52,6 +53,24 @@ class InfraStack(Stack):
         CfnOutput(self, "DistributionDomainName", value=distribution.distribution_domain_name)
         CfnOutput(self, "DistributionUrl", value=f"https://{distribution.distribution_domain_name}")
 
+        ## DynamoDB
+
+        paper_table = dynamodb.Table(
+            self, "PaperReviewTable",
+            partition_key=dynamodb.Attribute(name="PK", type=dynamodb.AttributeType.STRING),
+            sort_key=dynamodb.Attribute(name="SK", type=dynamodb.AttributeType.STRING),
+            billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
+            removal_policy=RemovalPolicy.DESTROY
+        )
+        
+        paper_table.add_global_secondary_index(
+            index_name="GSI1",
+            partition_key=dynamodb.Attribute(name="GSI1PK", type=dynamodb.AttributeType.STRING),
+            sort_key=dynamodb.Attribute(name="GSI1SK", type=dynamodb.AttributeType.STRING)
+        )
+        
+        CfnOutput(self, "PaperTableName", value=paper_table.table_name)
+
         ## Data
 
         data_bucket = s3.Bucket(
@@ -69,15 +88,19 @@ class InfraStack(Stack):
             ]
         )
         
-        presigned_url_lambda = _lambda.Function(
+        upload_paper_lambda = _lambda.Function(
             self, "PresignedUrlFunction",
             runtime=_lambda.Runtime.PYTHON_3_12,
             handler="index.handler",
-            code=_lambda.Code.from_asset("lambda/upload_presigned_url"),
-            environment={"BUCKET_NAME": data_bucket.bucket_name}
+            code=_lambda.Code.from_asset("lambda/upload_paper"),
+            environment={
+                "BUCKET_NAME": data_bucket.bucket_name,
+                "TABLE_NAME": paper_table.table_name
+            }
         )
         
-        data_bucket.grant_put(presigned_url_lambda)
+        data_bucket.grant_put(upload_paper_lambda)
+        paper_table.grant_write_data(upload_paper_lambda)
         
         data_bucket.enable_event_bridge_notification()
         
@@ -86,11 +109,15 @@ class InfraStack(Stack):
             runtime=_lambda.Runtime.PYTHON_3_12,
             handler="index.handler",
             code=_lambda.Code.from_asset("lambda/trigger_bda"),
-            environment={"BUCKET_NAME": data_bucket.bucket_name},
+            environment={
+                "BUCKET_NAME": data_bucket.bucket_name,
+                "TABLE_NAME": paper_table.table_name
+            },
             timeout=Duration.minutes(15)
         )
         
         data_bucket.grant_read_write(trigger_bda_lambda)
+        paper_table.grant_read_write_data(trigger_bda_lambda)
         
         trigger_bda_lambda.add_to_role_policy(
             iam.PolicyStatement(
@@ -154,10 +181,62 @@ class InfraStack(Stack):
                 allow_headers=["*"]
             )
         )
+        list_papers_lambda = _lambda.Function(
+            self, "ListPapersFunction",
+            runtime=_lambda.Runtime.PYTHON_3_12,
+            handler="index.handler",
+            code=_lambda.Code.from_asset("lambda/list_papers"),
+            environment={"TABLE_NAME": paper_table.table_name}
+        )
+        
+        paper_table.grant_read_data(list_papers_lambda)
+        
+        get_paper_lambda = _lambda.Function(
+            self, "GetPaperFunction",
+            runtime=_lambda.Runtime.PYTHON_3_12,
+            handler="index.handler",
+            code=_lambda.Code.from_asset("lambda/get_paper"),
+            environment={"TABLE_NAME": paper_table.table_name}
+        )
+        
+        paper_table.grant_read_data(get_paper_lambda)
+        
+        download_paper_lambda = _lambda.Function(
+            self, "DownloadPaperFunction",
+            runtime=_lambda.Runtime.PYTHON_3_12,
+            handler="index.handler",
+            code=_lambda.Code.from_asset("lambda/download_paper"),
+            environment={
+                "TABLE_NAME": paper_table.table_name,
+                "BUCKET_NAME": data_bucket.bucket_name
+            }
+        )
+        
+        paper_table.grant_read_data(download_paper_lambda)
+        data_bucket.grant_read(download_paper_lambda)
+        
         papers = api.root.add_resource("papers")
-        papers.add_resource("upload").add_method(
+        papers.add_method(
+            "POST",
+            apigw.LambdaIntegration(upload_paper_lambda),
+            authorizer=authorizer,
+            authorization_type=apigw.AuthorizationType.COGNITO
+        )
+        papers.add_method(
             "GET",
-            apigw.LambdaIntegration(presigned_url_lambda),
+            apigw.LambdaIntegration(list_papers_lambda),
+            authorizer=authorizer,
+            authorization_type=apigw.AuthorizationType.COGNITO
+        )
+        papers.add_resource("{paperId}").add_method(
+            "GET",
+            apigw.LambdaIntegration(get_paper_lambda),
+            authorizer=authorizer,
+            authorization_type=apigw.AuthorizationType.COGNITO
+        )
+        papers.add_resource("{paperId}").add_resource("download").add_method(
+            "GET",
+            apigw.LambdaIntegration(download_paper_lambda),
             authorizer=authorizer,
             authorization_type=apigw.AuthorizationType.COGNITO
         )

@@ -1,6 +1,7 @@
 import json
 import boto3
 import re
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 def save_dict_to_s3(data: dict, s3_key_path: str) -> None:
     """Save dict to S3 as JSON."""
@@ -16,9 +17,32 @@ def load_s3_text(s3_key_path: str) -> str:
     return response['Body'].read().decode('utf-8')
 
 def parse_json_string(json_string: str) -> dict:
-    """Parse JSON string to dict, handling markdown code blocks and whitespace."""
+    """Parse JSON string to dict, handling markdown code blocks and extra characters."""
     s = json_string.strip()
-    # Remove markdown code blocks (```json...``` or ```...```)
+    
+    # Remove markdown code blocks
     s = re.sub(r'^```(?:json)?\s*\n', '', s)
     s = re.sub(r'\n```\s*$', '', s)
+    
+    # Remove leading/trailing non-JSON characters
+    s = re.sub(r'^[^{\[]+', '', s)
+    s = re.sub(r'[^}\]]+$', '', s)
+    
+    # Handle truncated JSON
+    if s.count('{') > s.count('}'):
+        s += '}' * (s.count('{') - s.count('}'))
+    
     return json.loads(s.strip())
+
+def parallel_execute(func, items, **kwargs):
+    """Execute function in parallel for all items."""
+    results = {}
+    with ThreadPoolExecutor(max_workers=len(items)) as executor:
+        futures = {executor.submit(func, item=item, **kwargs): item for item in items}
+        for future in as_completed(futures):
+            item = futures[future]
+            try:
+                results[item] = future.result()
+            except Exception as e:
+                results[item] = {"error": str(e)}
+    return results

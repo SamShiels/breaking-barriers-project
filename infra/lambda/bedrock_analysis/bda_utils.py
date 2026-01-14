@@ -1,15 +1,14 @@
 import json
 import boto3
 import time
-from pathlib import Path
 
 def process_document_with_bda(bucket: str, input_s3_path: str, region: str, final_output_path: str) -> dict:
     """Process document with Bedrock Data Automation and return extracted results."""
     bda_runtime = boto3.client('bedrock-data-automation-runtime', region_name=region)
     s3 = boto3.client('s3', region_name=region)
+    sts = boto3.client('sts', region_name=region)
     
     # Get account ID from STS
-    sts = boto3.client('sts')
     account_id = sts.get_caller_identity()['Account']
     
     # Invoke BDA

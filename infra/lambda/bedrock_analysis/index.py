@@ -5,6 +5,7 @@ from pathlib import Path
 from bda_utils import process_document_with_bda
 from bedrock_utils import invoke_bedrock, process_llm
 from helper_utils import save_dict_to_s3, parse_json_string, load_s3_text, parallel_execute
+from rag_utils import get_paper_recommendations
 
 dynamodb = boto3.resource('dynamodb')
 table = dynamodb.Table(os.environ['TABLE_NAME'])
@@ -116,9 +117,27 @@ def handler(event, context):
         
         final_judge = parse_json_string(final_judge)
         
+        # Get paper recommendations from Knowledge Base
+        recommendations = {}
+        if os.environ.get('KNOWLEDGE_BASE_ID'):
+            try:
+                recommendations = get_paper_recommendations(
+                    paper_content=markdown_content,
+                    paper_metadata={
+                        'name': response['Item'].get('name', ''),
+                        'paperType': paper_type
+                    },
+                    knowledge_base_id=os.environ['KNOWLEDGE_BASE_ID'],
+                    region=os.environ.get('AWS_REGION', 'us-west-2')
+                )
+            except Exception as e:
+                print(f"Knowledge Base query failed: {str(e)}")
+                recommendations = {'error': str(e)}
+        
         final_report = {
             "llm_metrics": llm_metrics,
-            "judge": final_judge
+            "judge": final_judge,
+            "recommendations": recommendations
         }
         
         # Save report
@@ -126,14 +145,21 @@ def handler(event, context):
         
         # Update DynamoDB
         overall_rating = final_judge.get('best_output', 3)
+        update_expression = 'SET s3MarkdownUri = :md, reviewText = :review, overallRating = :rating'
+        expression_values = {
+            ':md': s3_markdown_path,
+            ':review': json.dumps(final_report),
+            ':rating': overall_rating
+        }
+        
+        if recommendations:
+            update_expression += ', recommendations = :rec'
+            expression_values[':rec'] = json.dumps(recommendations)
+        
         table.update_item(
             Key={'PK': f'PAPER#{paper_id}', 'SK': 'METADATA'},
-            UpdateExpression='SET s3MarkdownUri = :md, reviewText = :review, overallRating = :rating',
-            ExpressionAttributeValues={
-                ':md': s3_markdown_path,
-                ':review': json.dumps(final_report),
-                ':rating': overall_rating
-            }
+            UpdateExpression=update_expression,
+            ExpressionAttributeValues=expression_values
         )
         
         return {

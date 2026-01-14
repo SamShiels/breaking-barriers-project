@@ -148,7 +148,8 @@ class InfraStack(Stack):
             code=_lambda.Code.from_asset("lambda/bedrock_analysis"),
             environment={
                 "BUCKET_NAME": data_bucket.bucket_name,
-                "TABLE_NAME": paper_table.table_name
+                "TABLE_NAME": paper_table.table_name,
+                "KNOWLEDGE_BASE_ID": "78RDS8NXP4"
             },
             timeout=Duration.minutes(15),
             memory_size=1024
@@ -162,7 +163,10 @@ class InfraStack(Stack):
                 actions=[
                     "bedrock:InvokeModel",
                     "bedrock:InvokeDataAutomationAsync",
-                    "bedrock:GetDataAutomationStatus"
+                    "bedrock:GetDataAutomationStatus",
+                    "bedrock:Retrieve",
+                    "bedrock:RetrieveAndGenerate",
+                    "bedrock:GetInferenceProfile"
                 ],
                 resources=["*"]
             )

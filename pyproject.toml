@@ -6,4 +6,6 @@ readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [
     "aws-cdk-lib>=2.234.1",
+    "cdklabs-generative-ai-cdk-constructs>=0.1.312",
+    "git-remote-codecommit>=1.17",
 ]

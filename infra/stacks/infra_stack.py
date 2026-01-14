@@ -12,6 +12,7 @@ from aws_cdk import (
     aws_events_targets as targets,
     aws_cloudfront as cloudfront,
     aws_cloudfront_origins as origins,
+    Duration
 )
 from constructs import Construct
 
@@ -79,7 +80,27 @@ class InfraStack(Stack):
         data_bucket.grant_put(presigned_url_lambda)
         
         data_bucket.enable_event_bridge_notification()
-
+        
+        trigger_bda_lambda = _lambda.Function(
+            self, "TriggerBdaFunction",
+            runtime=_lambda.Runtime.PYTHON_3_12,
+            handler="index.handler",
+            code=_lambda.Code.from_asset("lambda/trigger_bda"),
+            environment={"BUCKET_NAME": data_bucket.bucket_name},
+            timeout=Duration.minutes(15)
+        )
+        
+        data_bucket.grant_read_write(trigger_bda_lambda)
+        
+        trigger_bda_lambda.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=[
+                    "bedrock:InvokeDataAutomationAsync",
+                    "bedrock:GetDataAutomationStatus"
+                ],
+                resources=["*"]
+            )
+        )
         ## Step functions
         
         process_paper_lambda = _lambda.Function(
